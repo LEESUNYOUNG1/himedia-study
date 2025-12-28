@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏎️ 레이싱 게임</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        h1 {
+            color: #fff;
+            text-shadow: 0 0 20px #e94560, 0 0 40px #e94560;
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from {
+                text-shadow: 0 0 20px #e94560, 0 0 40px #e94560;
+            }
+
+            to {
+                text-shadow: 0 0 30px #ff6b6b, 0 0 60px #ff6b6b, 0 0 80px #ff6b6b;
+            }
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 95vw;
+            max-width: 1400px;
+            height: 600px;
+            background: linear-gradient(180deg, #87CEEB 0%, #87CEEB 30%, #228B22 30%, #228B22 100%);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        #road {
+            position: absolute;
+            top: 150px;
+            left: 0;
+            width: 100%;
+            height: 300px;
+            background: #333;
+            overflow: hidden;
+        }
+
+        .lane {
+            position: absolute;
+            width: 100%;
+            height: 60px;
+            border-bottom: 3px dashed #fff;
+        }
+
+        .lane:nth-child(1) {
+            top: 0;
+        }
+
+        .lane:nth-child(2) {
+            top: 60px;
+        }
+
+        .lane:nth-child(3) {
+            top: 120px;
+        }
+
+        .lane:nth-child(4) {
+            top: 180px;
+            border-bottom: none;
+        }
+
+        #trackContainer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 10000px;
+            height: 100%;
+            transition: transform 0.05s linear;
+        }
+
+        .roadMarker {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            width: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .markerLine {
+            width: 8px;
+            height: 100%;
+            background: repeating-linear-gradient(0deg,
+                    #fff 0px,
+                    #fff 20px,
+                    transparent 20px,
+                    transparent 40px);
+        }
+
+        .markerDistance {
+            position: absolute;
+            top: -30px;
+            color: #fff;
+            font-weight: bold;
+            font-size: 14px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        .car {
+            position: absolute;
+            width: 80px;
+            height: 45px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            transition: top 0.15s ease-out;
+            z-index: 10;
+        }
+
+        .car::before,
+        .car::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: #222;
+            border-radius: 50%;
+            border: 3px solid #444;
+        }
+
+        .car::before {
+            bottom: -8px;
+            left: 10px;
+        }
+
+        .car::after {
+            bottom: -8px;
+            right: 10px;
+        }
+
+        .car.player {
+            background: linear-gradient(180deg, #e94560 0%, #c62828 100%);
+            box-shadow: 0 5px 20px rgba(233, 69, 96, 0.6);
+            left: 100px;
+        }
+
+        .car.ai1 {
+            background: linear-gradient(180deg, #00bcd4 0%, #0097a7 100%);
+            box-shadow: 0 5px 20px rgba(0, 188, 212, 0.6);
+        }
+
+        .car.ai2 {
+            background: linear-gradient(180deg, #ff9800 0%, #f57c00 100%);
+            box-shadow: 0 5px 20px rgba(255, 152, 0, 0.6);
+        }
+
+        .car.ai3 {
+            background: linear-gradient(180deg, #9c27b0 0%, #7b1fa2 100%);
+            box-shadow: 0 5px 20px rgba(156, 39, 176, 0.6);
+        }
+
+        .carName {
+            position: absolute;
+            top: -25px;
+            font-size: 12px;
+            white-space: nowrap;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .speedEffect {
+            position: absolute;
+            left: -30px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 25px;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8));
+            border-radius: 2px;
+            opacity: 0;
+        }
+
+        .car.moving .speedEffect {
+            animation: speedLines 0.2s linear infinite;
+        }
+
+        @keyframes speedLines {
+            0% {
+                opacity: 0;
+                left: -30px;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0;
+                left: -50px;
+            }
+        }
+
+        #finishLine {
+            position: absolute;
+            right: 50px;
+            top: 0;
+            height: 100%;
+            width: 30px;
+            background: repeating-linear-gradient(0deg,
+                    #fff 0px,
+                    #fff 15px,
+                    #000 15px,
+                    #000 30px);
+            z-index: 5;
+        }
+
+        #finishFlag {
+            position: absolute;
+            right: 40px;
+            top: -40px;
+            font-size: 40px;
+            animation: wave 0.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes wave {
+            from {
+                transform: rotate(-10deg);
+            }
+
+            to {
+                transform: rotate(10deg);
+            }
+        }
+
+        #hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 20;
+        }
+
+        .hudPanel {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 20px;
+            border-radius: 10px;
+            color: #fff;
+            backdrop-filter: blur(5px);
+        }
+
+        #rankings {
+            min-width: 180px;
+        }
+
+        #rankings h3 {
+            color: #ffd700;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .rankItem {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .rankItem:last-child {
+            border-bottom: none;
+        }
+
+        .rankPosition {
+            font-weight: bold;
+            width: 30px;
+        }
+
+        .rankPosition.gold {
+            color: #ffd700;
+        }
+
+        .rankPosition.silver {
+            color: #c0c0c0;
+        }
+
+        .rankPosition.bronze {
+            color: #cd7f32;
+        }
+
+        #speedometer {
+            text-align: center;
+        }
+
+        #speedometer .speed {
+            font-size: 36px;
+            font-weight: bold;
+            color: #e94560;
+        }
+
+        #speedometer .unit {
+            font-size: 14px;
+            color: #aaa;
+        }
+
+        #progressBar {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 30px;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 15px;
+            overflow: hidden;
+            z-index: 20;
+        }
+
+        #progressFill {
+            height: 100%;
+            background: linear-gradient(90deg, #e94560, #ff6b6b);
+            width: 0%;
+            transition: width 0.1s linear;
+            position: relative;
+        }
+
+        #progressFill::after {
+            content: '🏎️';
+            position: absolute;
+            right: -15px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 20px;
+        }
+
+        .progressMarker {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            width: 2px;
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        #startOverlay,
+        #endOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        #endOverlay {
+            display: none;
+        }
+
+        .overlayTitle {
+            font-size: 48px;
+            color: #fff;
+            margin-bottom: 30px;
+            text-shadow: 0 0 30px #e94560;
+        }
+
+        .startBtn {
+            padding: 20px 60px;
+            font-size: 24px;
+            background: linear-gradient(180deg, #e94560 0%, #c62828 100%);
+            color: #fff;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(233, 69, 96, 0.5);
+        }
+
+        .startBtn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 15px 40px rgba(233, 69, 96, 0.7);
+        }
+
+        #countdown {
+            font-size: 120px;
+            color: #fff;
+            text-shadow: 0 0 50px #e94560;
+            display: none;
+        }
+
+        .instructions {
+            color: #aaa;
+            margin-top: 30px;
+            text-align: center;
+            line-height: 1.8;
+        }
+
+        .instructions kbd {
+            background: #333;
+            padding: 5px 15px;
+            border-radius: 5px;
+            margin: 0 5px;
+            font-size: 16px;
+            border: 2px solid #555;
+        }
+
+        #results {
+            text-align: center;
+            color: #fff;
+        }
+
+        #results h2 {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        #results.win h2 {
+            color: #ffd700;
+            text-shadow: 0 0 30px #ffd700;
+        }
+
+        #results.lose h2 {
+            color: #e94560;
+        }
+
+        #finalRankings {
+            margin: 30px 0;
+        }
+
+        .finalRankItem {
+            font-size: 24px;
+            padding: 10px 0;
+        }
+
+        .trophy {
+            font-size: 40px;
+        }
+
+        /* Decorations */
+        .tree {
+            position: absolute;
+            font-size: 40px;
+            z-index: 1;
+        }
+
+        .cloud {
+            position: absolute;
+            font-size: 30px;
+            opacity: 0.8;
+            z-index: 1;
+        }
+
+        .sun {
+            position: absolute;
+            top: 20px;
+            right: 100px;
+            font-size: 60px;
+            animation: pulse 3s ease-in-out infinite;
+            z-index: 1;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        .controls-hint {
+            margin-top: 15px;
+            color: #fff;
+            font-size: 14px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px 25px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🏎️ 스피드 레이싱 그랑프리 🏁</h1>
+
+    <div id="gameContainer">
+        <!-- Sky decorations -->
+        <div class="sun">☀️</div>
+        <div class="cloud" style="top: 30px; left: 100px;">☁️</div>
+        <div class="cloud" style="top: 50px; left: 300px;">☁️</div>
+        <div class="cloud" style="top: 20px; left: 600px;">☁️</div>
+        <div class="cloud" style="top: 60px; left: 900px;">☁️</div>
+
+        <!-- Road -->
+        <div id="road">
+            <div id="trackContainer">
+                <div class="lane"></div>
+                <div class="lane"></div>
+                <div class="lane"></div>
+                <div class="lane"></div>
+                <!-- Distance markers will be added by JS -->
+                <div id="finishLine"></div>
+                <div id="finishFlag">🏁</div>
+            </div>
+        </div>
+
+        <!-- Trees (decoration) -->
+        <div class="tree" style="bottom: 10px; left: 50px;">🌲</div>
+        <div class="tree" style="bottom: 20px; left: 200px;">🌳</div>
+        <div class="tree" style="bottom: 10px; left: 400px;">🌲</div>
+        <div class="tree" style="bottom: 25px; left: 600px;">🌳</div>
+        <div class="tree" style="bottom: 10px; left: 800px;">🌲</div>
+        <div class="tree" style="bottom: 20px; left: 1000px;">🌳</div>
+        <div class="tree" style="bottom: 10px; left: 1200px;">🌲</div>
+
+        <!-- HUD -->
+        <div id="hud">
+            <div class="hudPanel" id="rankings">
+                <h3>🏆 순위</h3>
+                <div id="rankingList"></div>
+            </div>
+            <div class="hudPanel" id="speedometer">
+                <div class="speed" id="speedDisplay">0</div>
+                <div class="unit">km/h</div>
+            </div>
+            <div class="hudPanel">
+                <div>📍 거리: <span id="distanceDisplay">0</span>m / 5000m</div>
+            </div>
+        </div>
+
+        <!-- Progress bar -->
+        <div id="progressBar">
+            <div id="progressFill"></div>
+            <div class="progressMarker" style="left: 25%;"></div>
+            <div class="progressMarker" style="left: 50%;"></div>
+            <div class="progressMarker" style="left: 75%;"></div>
+        </div>
+
+        <!-- Start overlay -->
+        <div id="startOverlay">
+            <div class="overlayTitle">🏎️ 스피드 레이싱 🏎️</div>
+            <button class="startBtn" onclick="startCountdown()">🏁 게임 시작!</button>
+            <div class="instructions">
+                <p>방향키로 자동차를 조작하세요!</p>
+                <p>
+                    <kbd>↑</kbd> 가속 &nbsp;
+                    <kbd>↓</kbd> 감속 &nbsp;
+                    <kbd>←</kbd><kbd>→</kbd> 차선 변경
+                </p>
+                <p style="margin-top: 15px; color: #e94560;">🏁 5km 결승선을 가장 먼저 통과하세요!</p>
+            </div>
+            <div id="countdown">3</div>
+        </div>
+
+        <!-- End overlay -->
+        <div id="endOverlay">
+            <div id="results">
+                <h2 id="resultTitle"></h2>
+                <p id="resultSubtitle"></p>
+                <div id="finalRankings"></div>
+                <button class="startBtn" onclick="restartGame()">🔄 다시 하기</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls-hint">
+        💡 팁: <kbd>↑</kbd> 키를 꾹 누르면 최고 속도로 달릴 수 있어요! AI들도 열심히 달리니 긴장하세요!
+    </div>
+
+    <script>
+        // Game constants
+        const TRACK_LENGTH = 5000; // 5km race
+        const FINISH_LINE = 9900; // pixels
+        const LANE_HEIGHT = 60;
+        const LANES = [165, 225, 285, 345]; // Y positions for 4 lanes
+        const MAX_SPEED = 350;
+        const ACCELERATION = 8;
+        const DECELERATION = 5;
+        const FRICTION = 2;
+        const AI_SKILL_VARIANCE = 0.15;
+
+        // Game state
+        let gameStarted = false;
+        let gameEnded = false;
+        let lastTime = 0;
+        let finishOrder = [];
+
+        // Player car
+        const player = {
+            name: 'YOU',
+            x: 100,
+            y: LANES[0],
+            speed: 0,
+            lane: 0,
+            isPlayer: true,
+            element: null,
+            finished: false,
+            distance: 0
+        };
+
+        // AI cars
+        const aiCars = [
+            { name: 'SPEED-X', x: 100, y: LANES[1], speed: 0, lane: 1, skill: 0.92, element: null, finished: false, distance: 0, targetSpeed: 0 },
+            { name: 'TURBO-7', x: 100, y: LANES[2], speed: 0, lane: 2, skill: 0.88, element: null, finished: false, distance: 0, targetSpeed: 0 },
+            { name: 'FLASH-3', x: 100, y: LANES[3], speed: 0, lane: 3, skill: 0.85, element: null, finished: false, distance: 0, targetSpeed: 0 }
+        ];
+
+        const allCars = [player, ...aiCars];
+
+        // Input state
+        const keys = {
+            up: false,
+            down: false,
+            left: false,
+            right: false
+        };
+
+        // DOM elements
+        const trackContainer = document.getElementById('trackContainer');
+        const speedDisplay = document.getElementById('speedDisplay');
+        const distanceDisplay = document.getElementById('distanceDisplay');
+        const progressFill = document.getElementById('progressFill');
+        const rankingList = document.getElementById('rankingList');
+        const startOverlay = document.getElementById('startOverlay');
+        const endOverlay = document.getElementById('endOverlay');
+        const countdown = document.getElementById('countdown');
+
+        // Initialize game
+        function init() {
+            createCars();
+            addDistanceMarkers();
+            setupControls();
+            updateRankings();
+        }
+
+        function createCars() {
+            const road = document.getElementById('road');
+
+            // Create player car
+            player.element = document.createElement('div');
+            player.element.className = 'car player';
+            player.element.innerHTML = `
+                <span class="carName">👤 ${player.name}</span>
+                🏎️
+                <div class="speedEffect"></div>
+                <div class="speedEffect" style="top: 30%;"></div>
+                <div class="speedEffect" style="top: 70%;"></div>
+            `;
+            player.element.style.top = player.y + 'px';
+            player.element.style.left = player.x + 'px';
+            road.appendChild(player.element);
+
+            // Create AI cars
+            aiCars.forEach((ai, index) => {
+                ai.element = document.createElement('div');
+                ai.element.className = `car ai${index + 1}`;
+                ai.element.innerHTML = `
+                    <span class="carName">🤖 ${ai.name}</span>
+                    🏎️
+                    <div class="speedEffect"></div>
+                    <div class="speedEffect" style="top: 30%;"></div>
+                    <div class="speedEffect" style="top: 70%;"></div>
+                `;
+                ai.element.style.top = ai.y + 'px';
+                ai.element.style.left = ai.x + 'px';
+                road.appendChild(ai.element);
+            });
+        }
+
+        function addDistanceMarkers() {
+            // Add distance markers every 500m
+            for (let i = 500; i < TRACK_LENGTH; i += 500) {
+                const marker = document.createElement('div');
+                marker.className = 'roadMarker';
+                marker.style.left = (i / TRACK_LENGTH * FINISH_LINE + 100) + 'px';
+                marker.innerHTML = `
+                    <div class="markerLine"></div>
+                    <span class="markerDistance">${i}m</span>
+                `;
+                trackContainer.appendChild(marker);
+            }
+        }
+
+        function setupControls() {
+            document.addEventListener('keydown', (e) => {
+                if (!gameStarted || gameEnded) return;
+
+                switch (e.key) {
+                    case 'ArrowUp':
+                        keys.up = true;
+                        e.preventDefault();
+                        break;
+                    case 'ArrowDown':
+                        keys.down = true;
+                        e.preventDefault();
+                        break;
+                    case 'ArrowLeft':
+                        if (!keys.left) changeLane(player, -1);
+                        keys.left = true;
+                        e.preventDefault();
+                        break;
+                    case 'ArrowRight':
+                        if (!keys.right) changeLane(player, 1);
+                        keys.right = true;
+                        e.preventDefault();
+                        break;
+                }
+            });
+
+            document.addEventListener('keyup', (e) => {
+                switch (e.key) {
+                    case 'ArrowUp': keys.up = false; break;
+                    case 'ArrowDown': keys.down = false; break;
+                    case 'ArrowLeft': keys.left = false; break;
+                    case 'ArrowRight': keys.right = false; break;
+                }
+            });
+        }
+
+        function changeLane(car, direction) {
+            const newLane = car.lane + direction;
+            if (newLane >= 0 && newLane < LANES.length) {
+                car.lane = newLane;
+                car.y = LANES[newLane];
+            }
+        }
+
+        function startCountdown() {
+            document.querySelector('.startBtn').style.display = 'none';
+            document.querySelector('.instructions').style.display = 'none';
+            document.querySelector('.overlayTitle').style.display = 'none';
+            countdown.style.display = 'block';
+
+            let count = 3;
+            const interval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countdown.textContent = count;
+                } else if (count === 0) {
+                    countdown.textContent = 'GO!';
+                    countdown.style.color = '#4CAF50';
+                } else {
+                    clearInterval(interval);
+                    startOverlay.style.display = 'none';
+                    startGame();
+                }
+            }, 1000);
+        }
+
+        function startGame() {
+            gameStarted = true;
+            lastTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function gameLoop(currentTime) {
+            if (gameEnded) return;
+
+            const deltaTime = (currentTime - lastTime) / 1000;
+            lastTime = currentTime;
+
+            updatePlayer(deltaTime);
+            updateAI(deltaTime);
+            updateCamera();
+            updateHUD();
+            checkFinish();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function updatePlayer(dt) {
+            if (player.finished) return;
+
+            // Acceleration
+            if (keys.up) {
+                player.speed = Math.min(player.speed + ACCELERATION, MAX_SPEED);
+            } else if (keys.down) {
+                player.speed = Math.max(player.speed - DECELERATION, 0);
+            } else {
+                player.speed = Math.max(player.speed - FRICTION, 0);
+            }
+
+            // Update position
+            player.x += player.speed * dt * 2;
+            player.distance = (player.x - 100) / FINISH_LINE * TRACK_LENGTH;
+
+            // Update element
+            player.element.style.top = player.y + 'px';
+            player.element.classList.toggle('moving', player.speed > 50);
+        }
+
+        function updateAI(dt) {
+            aiCars.forEach(ai => {
+                if (ai.finished) return;
+
+                // AI decision making
+                const raceProgress = ai.distance / TRACK_LENGTH;
+
+                // Vary target speed based on skill and race progress
+                const baseSpeed = MAX_SPEED * ai.skill;
+                const variance = Math.sin(performance.now() / 1000 + ai.lane * 100) * AI_SKILL_VARIANCE * MAX_SPEED;
+
+                // AI gets more aggressive as race progresses
+                const aggressiveness = 1 + raceProgress * 0.1;
+                ai.targetSpeed = Math.min((baseSpeed + variance) * aggressiveness, MAX_SPEED);
+
+                // Smooth speed changes
+                if (ai.speed < ai.targetSpeed) {
+                    ai.speed = Math.min(ai.speed + ACCELERATION * 0.9, ai.targetSpeed);
+                } else {
+                    ai.speed = Math.max(ai.speed - FRICTION, ai.targetSpeed);
+                }
+
+                // Random lane changes
+                if (Math.random() < 0.005) {
+                    const direction = Math.random() < 0.5 ? -1 : 1;
+                    changeLane(ai, direction);
+                }
+
+                // Avoid collision with other cars
+                allCars.forEach(other => {
+                    if (other === ai) return;
+                    const dx = other.x - ai.x;
+                    const dy = Math.abs(other.y - ai.y);
+
+                    if (dy < 30 && dx > 0 && dx < 100) {
+                        // Car ahead in same lane, try to overtake
+                        if (Math.random() < 0.1) {
+                            changeLane(ai, Math.random() < 0.5 ? -1 : 1);
+                        }
+                    }
+                });
+
+                // Update position
+                ai.x += ai.speed * dt * 2;
+                ai.distance = (ai.x - 100) / FINISH_LINE * TRACK_LENGTH;
+
+                // Update element
+                ai.element.style.top = ai.y + 'px';
+                ai.element.classList.toggle('moving', ai.speed > 50);
+            });
+        }
+
+        function updateCamera() {
+            // Camera follows player
+            const cameraX = Math.max(0, player.x - 150);
+            trackContainer.style.transform = `translateX(${-cameraX}px)`;
+
+            // Update car positions relative to track
+            player.element.style.left = player.x + 'px';
+            aiCars.forEach(ai => {
+                ai.element.style.left = ai.x + 'px';
+            });
+        }
+
+        function updateHUD() {
+            // Speed
+            speedDisplay.textContent = Math.floor(player.speed);
+
+            // Distance
+            distanceDisplay.textContent = Math.floor(Math.max(0, player.distance));
+
+            // Progress bar
+            const progress = Math.min(player.distance / TRACK_LENGTH * 100, 100);
+            progressFill.style.width = progress + '%';
+
+            // Rankings
+            updateRankings();
+        }
+
+        function updateRankings() {
+            const sorted = [...allCars].sort((a, b) => b.distance - a.distance);
+
+            rankingList.innerHTML = sorted.map((car, index) => {
+                let posClass = '';
+                if (index === 0) posClass = 'gold';
+                else if (index === 1) posClass = 'silver';
+                else if (index === 2) posClass = 'bronze';
+
+                const emoji = car.isPlayer ? '👤' : '🤖';
+                const distanceText = car.finished ? '완주!' : `${Math.floor(car.distance)}m`;
+
+                return `
+                    <div class="rankItem">
+                        <span class="rankPosition ${posClass}">${index + 1}위</span>
+                        <span>${emoji} ${car.name}</span>
+                        <span>${distanceText}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function checkFinish() {
+            allCars.forEach(car => {
+                if (!car.finished && car.distance >= TRACK_LENGTH) {
+                    car.finished = true;
+                    car.element.classList.remove('moving');
+                    finishOrder.push(car);
+                }
+            });
+
+            // Check if all cars finished
+            if (finishOrder.length === allCars.length) {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            gameEnded = true;
+            endOverlay.style.display = 'flex';
+
+            const playerPosition = finishOrder.indexOf(player) + 1;
+            const results = document.getElementById('results');
+            const resultTitle = document.getElementById('resultTitle');
+            const resultSubtitle = document.getElementById('resultSubtitle');
+            const finalRankings = document.getElementById('finalRankings');
+
+            if (playerPosition === 1) {
+                results.className = 'win';
+                resultTitle.innerHTML = '🏆 우승! 🏆';
+                resultSubtitle.textContent = '축하합니다! 1등으로 결승선을 통과했습니다!';
+            } else {
+                results.className = 'lose';
+                resultTitle.innerHTML = `${playerPosition}위`;
+                resultSubtitle.textContent = '아쉽네요! 다시 도전해보세요!';
+            }
+
+            const trophies = ['🥇', '🥈', '🥉', ''];
+            finalRankings.innerHTML = finishOrder.map((car, index) => {
+                const emoji = car.isPlayer ? '👤' : '🤖';
+                const highlight = car.isPlayer ? 'style="color: #e94560; font-weight: bold;"' : '';
+                return `
+                    <div class="finalRankItem" ${highlight}>
+                        <span class="trophy">${trophies[index]}</span>
+                        ${index + 1}위 - ${emoji} ${car.name}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function restartGame() {
+            // Reset all state
+            gameStarted = false;
+            gameEnded = false;
+            finishOrder = [];
+
+            // Reset player
+            player.x = 100;
+            player.y = LANES[0];
+            player.speed = 0;
+            player.lane = 0;
+            player.finished = false;
+            player.distance = 0;
+
+            // Reset AI
+            aiCars.forEach((ai, index) => {
+                ai.x = 100;
+                ai.y = LANES[index + 1];
+                ai.speed = 0;
+                ai.lane = index + 1;
+                ai.finished = false;
+                ai.distance = 0;
+            });
+
+            // Reset keys
+            keys.up = false;
+            keys.down = false;
+            keys.left = false;
+            keys.right = false;
+
+            // Reset camera
+            trackContainer.style.transform = 'translateX(0)';
+
+            // Update car positions
+            player.element.style.left = player.x + 'px';
+            player.element.style.top = player.y + 'px';
+            aiCars.forEach(ai => {
+                ai.element.style.left = ai.x + 'px';
+                ai.element.style.top = ai.y + 'px';
+            });
+
+            // Reset HUD
+            speedDisplay.textContent = '0';
+            distanceDisplay.textContent = '0';
+            progressFill.style.width = '0%';
+
+            // Reset overlays
+            endOverlay.style.display = 'none';
+            startOverlay.style.display = 'flex';
+            document.querySelector('.startBtn').style.display = 'block';
+            document.querySelector('.instructions').style.display = 'block';
+            document.querySelector('.overlayTitle').style.display = 'block';
+            countdown.style.display = 'none';
+            countdown.textContent = '3';
+            countdown.style.color = '#fff';
+
+            updateRankings();
+        }
+
+        // Initialize on load
+        init();
+    </script>
+</body>
+
+</html>
